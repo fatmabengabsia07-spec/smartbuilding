@@ -1,12 +1,14 @@
+import csv
 import hashlib
+import io
 import json
 import logging
 from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, request, session
 from elasticsearch import ApiError, TransportError
-from redis.exceptions import RedisError
+from flask import Blueprint, Response, jsonify, request, session
 from pymongo.errors import PyMongoError
+from redis.exceptions import RedisError
 
 from app import extensions as ext
 from app.security import limiter
@@ -16,6 +18,7 @@ log = logging.getLogger(__name__)
 
 INDEX = "smartbuilding-logs-*"
 CACHE_TTL = 60
+EXPORT_MAX_ROWS = 10000
 
 SORT_FIELDS = {
     "date": "@timestamp",
@@ -31,6 +34,9 @@ FILTER_FIELDS = {
     "level": "level",
 }
 
+EXPORT_COLUMNS = ["@timestamp", "level", "sensor_id", "sensor_type", "zone",
+                  "value", "unit", "message", "source", "file_id"]
+
 
 def _positive_int(name, default, maximum):
     try:
@@ -41,6 +47,67 @@ def _positive_int(name, default, maximum):
     if value < 1 or value > maximum:
         return None
 
+    return value
+
+
+def _build_query(args):
+    """Construit la requête Elasticsearch (texte libre, filtres, dates, valeurs).
+    Retourne (query, None) ou (None, message d'erreur)."""
+    must = []
+    text = args.get("q", "").strip()
+    if text:
+        must.append({
+            "multi_match": {
+                "query": text,
+                "fields": ["message", "sensor_id", "sensor_type", "zone"],
+                "type": "best_fields",
+                "fuzziness": "AUTO",
+            }
+        })
+
+    filters = []
+    for param, field in FILTER_FIELDS.items():
+        value = args.get(param)
+        if value:
+            filters.append({"term": {field: value}})
+
+    date_range = {}
+    if args.get("from"):
+        date_range["gte"] = args["from"]
+    if args.get("to"):
+        date_range["lte"] = args["to"]
+    if date_range:
+        filters.append({"range": {"@timestamp": date_range}})
+
+    value_range = {}
+    for param, operator in [("min_value", "gte"), ("max_value", "lte")]:
+        raw = args.get(param)
+        if raw not in (None, ""):
+            try:
+                value_range[operator] = float(raw)
+            except ValueError:
+                return None, f"Le paramètre {param} doit être numérique."
+    if value_range:
+        filters.append({"range": {"value": value_range}})
+
+    return {"bool": {"must": must, "filter": filters}}, None
+
+
+def _parse_sort(args):
+    """Retourne (sort_by, order, sort, None) ou (None, None, None, message d'erreur)."""
+    sort_by = args.get("sort", "date")
+    order = args.get("order", "desc").lower()
+    if sort_by not in SORT_FIELDS:
+        return None, None, None, "Champ de tri invalide."
+    if order not in ("asc", "desc"):
+        return None, None, None, "Ordre de tri invalide."
+    return sort_by, order, [{SORT_FIELDS[sort_by]: {"order": order}}], None
+
+
+def _csv_safe(value):
+    """Neutralise les formules (=, +, -, @) pour qu'Excel n'exécute pas le contenu d'un log."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
     return value
 
 
@@ -87,6 +154,13 @@ def search_logs():
       - $ref: '#/parameters/per_page'
       - $ref: '#/parameters/sort'
       - $ref: '#/parameters/order'
+      - name: history
+        in: query
+        type: integer
+        enum: [0, 1]
+        default: 1
+        required: false
+        description: Mettre 0 pour ne pas enregistrer cette recherche dans l'historique (changement de page ou de tri)
     responses:
       200:
         description: Résultats paginés ("cached" indique l'origine)
@@ -104,98 +178,28 @@ def search_logs():
         description: Elasticsearch indisponible
         schema:
           $ref: '#/definitions/Error'
-    
+
     """
     page = _positive_int("page", 1, 1000000)
     per_page = _positive_int("per_page", 20, 100)
 
     if page is None or per_page is None:
-        return jsonify({
-            "error": "Paramètres page ou per_page invalides."
-        }), 400
+        return jsonify({"error": "Paramètres page ou per_page invalides."}), 400
 
-    text = request.args.get("q", "").strip()
+    query, error = _build_query(request.args)
+    if error:
+        return jsonify({"error": error}), 400
 
-    must = []
-    if text:
-        must.append({
-            "multi_match": {
-                "query": text,
-                "fields": [
-                    "message",
-                    "sensor_id",
-                    "sensor_type",
-                    "zone",
-                ],
-                "type": "best_fields",
-                "fuzziness": "AUTO",
-            }
-        })
+    sort_by, order, sort, error = _parse_sort(request.args)
+    if error:
+        return jsonify({"error": error}), 400
 
-    filters = []
-    for param, field in FILTER_FIELDS.items():
-        value = request.args.get(param)
-        if value:
-            filters.append({"term": {field: value}})
+    # history=0 : changement de page ou de tri, à ne pas enregistrer dans l'historique
+    save_history = request.args.get("history", "1") != "0"
+    search_params = {k: v for k, v in request.args.items() if k != "history"}
 
-    date_range = {}
-    date_from = request.args.get("from")
-    date_to = request.args.get("to")
-
-    if date_from:
-        date_range["gte"] = date_from
-
-    if date_to:
-        date_range["lte"] = date_to
-
-    if date_range:
-        filters.append({
-            "range": {
-                "@timestamp": date_range
-            }
-        })
-
-    value_range = {}
-
-    for param, operator in [
-        ("min_value", "gte"),
-        ("max_value", "lte"),
-    ]:
-        raw = request.args.get(param)
-        if raw is not None:
-            try:
-                value_range[operator] = float(raw)
-            except ValueError:
-                return jsonify({
-                    "error": f"Le paramètre {param} doit être numérique."
-                }), 400
-
-    if value_range:
-        filters.append({"range": {"value": value_range}})
-
-    query = {
-        "bool": {
-            "must": must,
-            "filter": filters,
-        }
-    }
-
-    sort_by = request.args.get("sort", "date")
-    order = request.args.get("order", "desc").lower()
-
-    if sort_by not in SORT_FIELDS:
-        return jsonify({"error": "Champ de tri invalide."}), 400
-
-    if order not in ("asc", "desc"):
-        return jsonify({"error": "Ordre de tri invalide."}), 400
-
-    sort = [
-        {SORT_FIELDS[sort_by]: {"order": order}}
-    ]
-
-    # Création d'une clé unique selon les paramètres de recherche
-    params = sorted(request.args.items())
-    params_json = json.dumps(params, ensure_ascii=False)
+    # Clé de cache unique selon les paramètres de recherche
+    params_json = json.dumps(sorted(search_params.items()), ensure_ascii=False)
     cache_hash = hashlib.sha256(params_json.encode("utf-8")).hexdigest()
     cache_key = f"search:v1:{cache_hash}"
 
@@ -206,7 +210,8 @@ def search_logs():
         if cached_data:
             result = json.loads(cached_data)
             result["cached"] = True
-            _save_search_history(request.args, result["total"], True)
+            if save_history:
+                _save_search_history(search_params, result["total"], True)
             log.info("Résultat récupéré depuis Redis : %s", cache_key)
             return jsonify(result)
 
@@ -221,6 +226,7 @@ def search_logs():
             from_=(page - 1) * per_page,
             size=per_page,
             sort=sort,
+            track_total_hits=True,
         )
 
         hits = response["hits"]
@@ -257,13 +263,97 @@ def search_logs():
         except RedisError as exc:
             log.warning("Écriture du cache Redis impossible : %s", exc)
 
-        _save_search_history(request.args, total, False)
+        if save_history:
+            _save_search_history(search_params, total, False)
         return jsonify(result)
 
     except (ApiError, TransportError):
-        return jsonify({
-            "error": "Erreur lors de la recherche Elasticsearch."
-        }), 503
+        return jsonify({"error": "Erreur lors de la recherche Elasticsearch."}), 503
+
+
+@bp.get("/search/export")
+@limiter.limit("10 per minute")
+def export_logs():
+    """Export CSV des logs correspondant aux filtres actifs (10 000 lignes maximum)
+    Mêmes filtres et même tri que /search. Limitée à 10 requêtes par minute.
+    ---
+    tags: [Recherche]
+    produces: [text/csv]
+    parameters:
+      - $ref: '#/parameters/q'
+      - $ref: '#/parameters/sensor_id'
+      - $ref: '#/parameters/sensor_type'
+      - $ref: '#/parameters/zone'
+      - $ref: '#/parameters/level'
+      - $ref: '#/parameters/date_from'
+      - $ref: '#/parameters/date_to'
+      - name: min_value
+        in: query
+        type: number
+        required: false
+        description: Valeur mesurée minimale
+      - name: max_value
+        in: query
+        type: number
+        required: false
+        description: Valeur mesurée maximale
+      - $ref: '#/parameters/sort'
+      - $ref: '#/parameters/order'
+    responses:
+      200:
+        description: Fichier CSV (UTF-8, séparateur virgule). L'en-tête X-Total-Count donne le nombre total de résultats.
+        schema:
+          type: file
+      400:
+        description: Paramètre invalide
+        schema:
+          $ref: '#/definitions/Error'
+      429:
+        description: Limite de 10 exports par minute dépassée
+        schema:
+          $ref: '#/definitions/Error'
+      503:
+        description: Elasticsearch indisponible
+        schema:
+          $ref: '#/definitions/Error'
+
+    """
+    query, error = _build_query(request.args)
+    if error:
+        return jsonify({"error": error}), 400
+
+    _, _, sort, error = _parse_sort(request.args)
+    if error:
+        return jsonify({"error": error}), 400
+
+    try:
+        response = ext.es_client.search(
+            index=INDEX,
+            query=query,
+            size=EXPORT_MAX_ROWS,
+            sort=sort,
+            track_total_hits=True,
+        )
+    except (ApiError, TransportError):
+        return jsonify({"error": "Erreur lors de l'export Elasticsearch."}), 503
+
+    hits = response["hits"]["hits"]
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(EXPORT_COLUMNS)
+    for hit in hits:
+        source = hit["_source"]
+        writer.writerow([_csv_safe(source.get(col, "")) for col in EXPORT_COLUMNS])
+
+    filename = f"logs_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}.csv"
+    return Response(
+        "\ufeff" + buffer.getvalue(),  # BOM : Excel reconnaît l'UTF-8 et affiche les accents
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Total-Count": str(response["hits"]["total"]["value"]),
+        },
+    )
 
 
 @bp.get("/search/history")
@@ -294,7 +384,7 @@ def get_search_history():
         description: MongoDB indisponible
         schema:
           $ref: '#/definitions/Error'
-    
+
     """
     try:
         limit = _positive_int("limit", 20, 100)

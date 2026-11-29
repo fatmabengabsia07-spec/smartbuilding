@@ -1,6 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Rechercher dans les logs · SmartBuilding Monitor{% endblock %}
+{% block title %}Recherche · SmartBuilding Monitor{% endblock %}
 {% block content %}
 <h1 class="h2 fw-bold mb-4">Rechercher dans les logs</h1>
-<p class="text-muted">Page en construction.</p>
+
+<div id="alert-zone"></div>
+
+<form id="search-form" class="card mb-4" novalidate>
+  <div class="card-body">
+    <div class="mb-3">
+      <label for="q" class="form-label">Recherche en texte libre</label>
+      <input type="search" id="q" class="form-control" autocomplete="off" autofocus
+             placeholder="Ex. température, TEMP_001, Hall…">
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6 col-lg-3">
+        <label for="level" class="form-label">Niveau</label>
+        <select id="level" class="form-select">
+          <option value="">Tous</option>
+          <option>DEBUG</option>
+          <option>INFO</option>
+          <option>WARNING</option>
+          <option>ERROR</option>
+          <option>CRITICAL</option>
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="zone" class="form-label">Zone</label>
+        <select id="zone" class="form-select">
+          <option value="">Toutes</option>
+        </select>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="date-from" class="form-label">Date de début</label>
+        <input type="date" id="date-from" class="form-control">
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <label for="date-to" class="form-label">Date de fin</label>
+        <input type="date" id="date-to" class="form-control">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+    <button type="reset" class="btn btn-outline-secondary">Réinitialiser</button>
+  </div>
+</form>
+
+<div class="card"><div class="card-body">
+  <h2 class="h5 fw-bold">Dernières recherches</h2>
+  <ul id="history-list" class="list-group list-group-flush">
+    <li class="list-group-item text-muted">Chargement…</li>
+  </ul>
+</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/search.js') }}"></script>
 {% endblock %}
