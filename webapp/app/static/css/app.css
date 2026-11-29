@@ -9,3 +9,6 @@ body { background: #f8f9fa; }
 .text-primary { color: var(--sb-green) !important; }
 .th-sort { cursor: pointer; user-select: none; white-space: nowrap; }
 .th-sort:hover { color: var(--sb-green); }
+.msg-cell { display: inline-block; max-width: 36ch; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; vertical-align: bottom; }
+.detail-value { white-space: pre-wrap; word-break: break-word; }
