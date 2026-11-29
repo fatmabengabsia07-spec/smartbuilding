@@ -152,6 +152,11 @@ SWAGGER_TEMPLATE = {
                 "by_sensor_type": {"type": "array", "items": {"$ref": "#/definitions/Bucket"}},
                 "by_zone": {"type": "array", "items": {"$ref": "#/definitions/Bucket"}},
                 "by_level": {"type": "array", "items": {"$ref": "#/definitions/Bucket"}},
+            "timeline": {"type": "object", "properties": {
+                "interval": {"type": "string", "example": "1h", "description": "Intervalle choisi par Elasticsearch"},
+                "buckets": {"type": "array", "items": {"type": "object", "properties": {
+                    "time": {"type": "string", "format": "date-time"}, "count": {"type": "integer"}}}}}},
+            "alerts_by_zone": {"type": "array", "description": "Logs WARNING, ERROR ou CRITICAL par zone", "items": {"$ref": "#/definitions/Bucket"}},
             },
         },
         "FileRecord": {

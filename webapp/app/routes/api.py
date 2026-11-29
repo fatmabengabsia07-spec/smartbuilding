@@ -130,7 +130,8 @@ def list_logs():
             query=_build_query(),
             from_=(page - 1) * per_page,
             size=per_page,
-            sort=[{sort_fields[sort_by]: {"order": order}}]
+            sort=[{sort_fields[sort_by]: {"order": order}}],
+            track_total_hits=True
         )
 
         hits = response["hits"]
@@ -183,6 +184,7 @@ def get_stats():
             index=INDEX,
             query=_build_query(),
             size=0,
+            track_total_hits=True,
             aggs={
                 "unique_sensors": {
                     "cardinality": {"field": "sensor_id"}
@@ -198,6 +200,15 @@ def get_stats():
                 },
                 "average_value": {
                     "avg": {"field": "value"}
+                },
+                # Courbe d'évolution : Elasticsearch choisit l'intervalle (minute, heure, jour...)
+                "timeline": {
+                    "auto_date_histogram": {"field": "@timestamp", "buckets": 24}
+                },
+                # Alertes (WARNING, ERROR, CRITICAL) par zone
+                "alerts_by_zone": {
+                    "filter": {"terms": {"level": ["WARNING", "ERROR", "CRITICAL"]}},
+                    "aggs": {"zones": {"terms": {"field": "zone", "size": 20}}}
                 }
             }
         )
@@ -222,7 +233,18 @@ def get_stats():
             "average_value": aggs["average_value"]["value"],
             "by_sensor_type": buckets("by_sensor_type"),
             "by_zone": buckets("by_zone"),
-            "by_level": buckets("by_level")
+            "by_level": buckets("by_level"),
+            "timeline": {
+                "interval": aggs["timeline"].get("interval"),
+                "buckets": [
+                    {"time": item["key_as_string"], "count": item["doc_count"]}
+                    for item in aggs["timeline"]["buckets"]
+                ]
+            },
+            "alerts_by_zone": [
+                {"name": item["key"], "count": item["doc_count"]}
+                for item in aggs["alerts_by_zone"]["zones"]["buckets"]
+            ]
         })
 
     except (ApiError, TransportError) as exc:
