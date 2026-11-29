@@ -12,3 +12,5 @@ body { background: #f8f9fa; }
 .msg-cell { display: inline-block; max-width: 36ch; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; vertical-align: bottom; }
 .detail-value { white-space: pre-wrap; word-break: break-word; }
+.chart-box { position: relative; height: 260px; }
+.kpi-value { font-variant-numeric: tabular-nums; }
