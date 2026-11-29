@@ -1,6 +1,68 @@
 {% extends "base.html" %}
 {% block title %}Résultats · SmartBuilding Monitor{% endblock %}
+
+{% block head %}
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Accueil</a></li>
+    <li class="breadcrumb-item"><a href="/recherche">Recherche</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Résultats</li>
+  </ol>
+</nav>
+{% endblock %}
+
 {% block content %}
-<h1 class="h2 fw-bold mb-4">Résultats</h1>
-<p class="text-muted">Page en construction.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <div>
+    <h1 id="results-title" class="h2 fw-bold mb-1">Résultats</h1>
+    <p id="results-filters" class="text-muted mb-0"></p>
+  </div>
+  <div class="text-md-end">
+    <a href="/recherche" class="btn btn-outline-secondary">Modifier la recherche</a>
+    <a id="export-btn" href="/search/export" class="btn btn-primary">Exporter en CSV</a>
+    <div id="export-note" class="small text-muted mt-1"></div>
+  </div>
+</div>
+
+<div id="alert-zone"></div>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table id="results-table" class="table table-hover align-middle w-100">
+      <thead>
+        <tr>
+          <th>Date/Heure</th><th>Niveau</th><th>Zone</th><th>Message</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+    </table>
+  </div>
+</div></div>
+
+<div class="modal fade" id="detail-modal" tabindex="-1" aria-labelledby="detail-title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="detail-title">Détails du log</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm mb-0"><tbody id="detail-body"></tbody></table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
 {% endblock %}

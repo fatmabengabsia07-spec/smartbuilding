@@ -25,6 +25,7 @@ SORT_FIELDS = {
     "value": "value",
     "level": "level",
     "sensor": "sensor_id",
+    "zone": "zone",
 }
 
 FILTER_FIELDS = {
@@ -152,7 +153,12 @@ def search_logs():
         description: Valeur mesurée maximale
       - $ref: '#/parameters/page'
       - $ref: '#/parameters/per_page'
-      - $ref: '#/parameters/sort'
+      - name: sort
+        in: query
+        type: string
+        enum: [date, value, level, sensor, zone]
+        default: date
+        description: Champ de tri
       - $ref: '#/parameters/order'
       - name: history
         in: query
@@ -297,7 +303,12 @@ def export_logs():
         type: number
         required: false
         description: Valeur mesurée maximale
-      - $ref: '#/parameters/sort'
+      - name: sort
+        in: query
+        type: string
+        enum: [date, value, level, sensor, zone]
+        default: date
+        description: Champ de tri
       - $ref: '#/parameters/order'
     responses:
       200:
