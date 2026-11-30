@@ -14,3 +14,4 @@ body { background: #f8f9fa; }
 .detail-value { white-space: pre-wrap; word-break: break-word; }
 .chart-box { position: relative; height: 260px; }
 .kpi-value { font-variant-numeric: tabular-nums; }
+.kibana-frame { display: block; width: 100%; height: 78vh; min-height: 560px; border: 0; background: #fff; }

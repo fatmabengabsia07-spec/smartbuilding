@@ -1,6 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Dashboard Kibana · SmartBuilding Monitor{% endblock %}
+{% block title %}Kibana · SmartBuilding Monitor{% endblock %}
+
 {% block content %}
-<h1 class="h2 fw-bold mb-4">Dashboard Kibana</h1>
-<p class="text-muted">Page en construction.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">Dashboard Kibana</h1>
+  <a id="open-kibana" href="#" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+    Ouvrir dans Kibana ↗
+  </a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <label for="period" class="form-label">Période</label>
+    <select id="period" class="form-select">
+      <option value="" selected>Période enregistrée dans le dashboard</option>
+      <option value="now-24h">Dernières 24 heures</option>
+      <option value="now-7d">7 derniers jours</option>
+      <option value="now-30d">30 derniers jours</option>
+      <option value="now-90d">90 derniers jours</option>
+    </select>
+  </div>
+  <div class="col-md-6">
+    <label for="refresh" class="form-label">Actualisation</label>
+    <select id="refresh" class="form-select">
+      <option value="0">Désactivée</option>
+      <option value="10000">10 secondes</option>
+      <option value="30000" selected>30 secondes</option>
+      <option value="60000">1 minute</option>
+    </select>
+  </div>
+</div>
+
+<div id="kibana-box" class="card overflow-hidden"></div>
+<p class="small text-muted mt-2 mb-0">
+  Le tableau ne s'affiche pas ? Vérifiez que Kibana est démarré, ou ouvrez-le directement avec le bouton ci-dessus.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>window.SB_KIBANA = {{ kibana|tojson }};</script>
+<script src="{{ url_for('static', filename='js/kibana.js') }}"></script>
 {% endblock %}
