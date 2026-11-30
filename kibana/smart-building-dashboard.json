@@ -12,14 +12,14 @@
       "title": "smartbuilding-logs-*"
     },
     "coreMigrationVersion": "8.8.0",
-    "created_at": "2026-11-05T18:34:12.709Z",
+    "created_at": "2026-11-29T12:02:44.849Z",
     "id": "ef86d6cf-b74b-418f-8ac1-c4d739f21ee2",
     "managed": false,
     "references": [],
     "type": "index-pattern",
     "typeMigrationVersion": "8.0.0",
-    "updated_at": "2026-11-05T18:53:23.944Z",
-    "version": "WzM5LDFd"
+    "updated_at": "2026-11-29T12:02:44.849Z",
+    "version": "WzkyLDdd"
   },
   {
     "attributes": {
@@ -153,7 +153,7 @@
       "visualizationType": "lnsXY"
     },
     "coreMigrationVersion": "8.8.0",
-    "created_at": "2026-11-29T11:26:35.632Z",
+    "created_at": "2026-11-29T12:02:44.849Z",
     "id": "17488e62-5e44-4c39-8fa9-c3b72ccf3a2a",
     "managed": false,
     "references": [
@@ -165,8 +165,8 @@
     ],
     "type": "lens",
     "typeMigrationVersion": "8.9.0",
-    "updated_at": "2026-11-29T11:26:35.632Z",
-    "version": "WzY1LDdd"
+    "updated_at": "2026-11-29T12:02:44.849Z",
+    "version": "WzkzLDdd"
   },
   {
     "attributes": {
@@ -258,7 +258,7 @@
       "visualizationType": "lnsGauge"
     },
     "coreMigrationVersion": "8.8.0",
-    "created_at": "2026-11-29T11:36:35.481Z",
+    "created_at": "2026-11-29T12:02:44.849Z",
     "id": "3b6ee0c3-5faa-4f1f-9b81-93b4d43a3bbd",
     "managed": false,
     "references": [
@@ -270,8 +270,8 @@
     ],
     "type": "lens",
     "typeMigrationVersion": "8.9.0",
-    "updated_at": "2026-11-29T11:36:35.481Z",
-    "version": "WzY4LDdd"
+    "updated_at": "2026-11-29T12:02:44.849Z",
+    "version": "Wzk0LDdd"
   },
   {
     "attributes": {
@@ -421,7 +421,7 @@
       "visualizationType": "lnsHeatmap"
     },
     "coreMigrationVersion": "8.8.0",
-    "created_at": "2026-11-29T11:52:56.682Z",
+    "created_at": "2026-11-29T12:02:44.849Z",
     "id": "a31c37cd-1756-4436-8e8c-f54287e821fb",
     "managed": false,
     "references": [
@@ -433,8 +433,8 @@
     ],
     "type": "lens",
     "typeMigrationVersion": "8.9.0",
-    "updated_at": "2026-11-29T11:52:56.682Z",
-    "version": "Wzc3LDdd"
+    "updated_at": "2026-11-29T12:02:44.849Z",
+    "version": "Wzk1LDdd"
   },
   {
     "attributes": {
@@ -450,12 +450,12 @@
       },
       "timeFrom": "2026-10-30T11:50:57.705Z",
       "timeRestore": true,
-      "timeTo": "2026-12-12T00:41:55.409Z",
+      "timeTo": "2026-11-12T00:41:55.409Z",
       "title": "Smart Building - Supervision",
       "version": 2
     },
     "coreMigrationVersion": "8.8.0",
-    "created_at": "2026-11-29T11:58:51.040Z",
+    "created_at": "2026-11-29T12:02:44.849Z",
     "id": "c8fe699c-d189-4717-a315-069d806c6a8e",
     "managed": false,
     "references": [
@@ -476,13 +476,13 @@
       }
     ],
     "sort": [
-      1795953531040,
-      18
+      1796067751240,
+      13
     ],
     "type": "dashboard",
     "typeMigrationVersion": "10.2.0",
-    "updated_at": "2026-11-29T11:58:51.040Z",
-    "version": "WzgyLDdd"
+    "updated_at": "2026-11-30T19:42:31.240Z",
+    "version": "WzEwOSw4XQ=="
   },
   {
     "excludedObjects": [],
