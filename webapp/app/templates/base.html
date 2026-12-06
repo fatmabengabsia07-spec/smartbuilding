@@ -17,14 +17,27 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div id="mainNav" class="collapse navbar-collapse">
-        <ul class="navbar-nav">
-          {% for key, label, href in [('home','Accueil','/'), ('upload','Upload','/upload'),
-                                      ('search','Recherche','/recherche'), ('kibana','Kibana','/kibana')] %}
+        <ul class="navbar-nav me-auto">
+          {% for key, label, href in nav_items %}
           <li class="nav-item">
             <a class="nav-link {% if active == key %}active{% endif %}" href="{{ href }}">{{ label }}</a>
           </li>
           {% endfor %}
         </ul>
+        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+          {% if current_user %}
+          <span class="small text-muted text-nowrap">
+            {{ current_user.name }} <span class="badge text-bg-light border">{{ current_user.role_label }}</span>
+          </span>
+          <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Déconnexion</button>
+          </form>
+          {% elif request.path not in ('/login', '/signup') %}
+          <a class="btn btn-outline-secondary btn-sm" href="/login">Connexion</a>
+          <a class="btn btn-primary btn-sm" href="/signup">Créer un compte</a>
+          {% endif %}
+        </div>
       </div>
     </div>
   </nav>
