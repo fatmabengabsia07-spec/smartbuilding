@@ -145,3 +145,69 @@ def get_file(file_id):
     if not doc:
         return jsonify({"error": "Fichier inconnu."}), 404
     return jsonify(_serialize(doc))
+
+
+@bp.get("/metadata/stats")
+def metadata_stats():
+    """Statistiques sur les métadonnées MongoDB (fichiers envoyés et recherches)
+    Alimente la section « Fichiers et historique » du tableau de bord.
+    ---
+    tags: [Fichiers]
+    responses:
+      200:
+        description: Totaux, répartition par statut et par type, envois par jour (14 jours), fichiers les plus riches en logs, dernières erreurs et compteurs de recherches
+      503:
+        description: MongoDB indisponible
+        schema:
+          $ref: '#/definitions/Error'
+    """
+    files = ext.files()
+    now = datetime.now(timezone.utc)
+
+    def count_by(field):
+        rows = files.aggregate([
+            {"$group": {"_id": f"${field}", "count": {"$sum": 1}}},
+            {"$sort": {"count": -1}},
+        ])
+        return [{"name": r["_id"] or "inconnu", "count": r["count"]} for r in rows]
+
+    totals = next(files.aggregate([{"$group": {
+        "_id": None,
+        "files": {"$sum": 1},
+        "size_bytes": {"$sum": {"$ifNull": ["$size_bytes", 0]}},
+        "logs_total": {"$sum": {"$ifNull": ["$logs_count", 0]}},
+    }}]), {})
+
+    per_day = files.aggregate([
+        {"$match": {"uploaded_at": {"$gte": now - timedelta(days=14)}}},
+        {"$group": {
+            "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$uploaded_at"}},
+            "files": {"$sum": 1},
+            "logs": {"$sum": {"$ifNull": ["$logs_count", 0]}},
+        }},
+        {"$sort": {"_id": 1}},
+    ])
+
+    columns = {"_id": 0, "file_id": 1, "original_name": 1, "size_bytes": 1,
+               "logs_count": 1, "uploaded_at": 1, "error_message": 1}
+    top_files = files.find({"status": "indexed"}, columns).sort("logs_count", -1).limit(5)
+    recent_errors = files.find({"status": "error"}, columns).sort("uploaded_at", -1).limit(5)
+
+    history = ext.search_history()
+    return jsonify({
+        "files": {
+            "total": totals.get("files", 0),
+            "size_bytes": totals.get("size_bytes", 0),
+            "logs_total": totals.get("logs_total", 0),
+            "by_status": count_by("status"),
+            "by_type": count_by("type"),
+            "per_day": [{"date": r["_id"], "files": r["files"], "logs": r["logs"]} for r in per_day],
+            "top_files": [_serialize(d) for d in top_files],
+            "recent_errors": [_serialize(d) for d in recent_errors],
+        },
+        "searches": {
+            "total": history.count_documents({}),
+            "last_24h": history.count_documents({"searched_at": {"$gte": now - timedelta(days=1)}}),
+            "cached": history.count_documents({"cached": True}),
+        },
+    })
