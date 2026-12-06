@@ -70,3 +70,8 @@ def check_all():
         except Exception as exc:  # noqa: BLE001
             result[name] = (False, str(exc)[:200])
     return result
+
+
+def users():
+    """Collection MongoDB des comptes utilisateurs (créée au premier accès)."""
+    return files().database["users"]

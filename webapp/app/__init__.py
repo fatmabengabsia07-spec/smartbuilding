@@ -11,6 +11,7 @@ from werkzeug.exceptions import RequestEntityTooLarge, TooManyRequests
 
 from app import extensions
 from app.config import Config
+from app.access import register_access_control
 from app.security import limiter
 from app.swagger_config import SWAGGER_CONFIG, SWAGGER_TEMPLATE
 
@@ -37,7 +38,7 @@ def create_app():
     # Limitation des requêtes avec Redis
     limiter.init_app(app)
 
-    from app.routes import files, main, upload, search, api, ui
+    from app.routes import files, main, upload, search, api, ui, auth, admin
 
     app.register_blueprint(main.bp)
     app.register_blueprint(upload.bp)
@@ -45,6 +46,11 @@ def create_app():
     app.register_blueprint(search.bp)
     app.register_blueprint(api.bp)
     app.register_blueprint(ui.bp)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(admin.bp)
+    # Cookie de session : non lisible en JavaScript, non envoyé depuis un autre site (protège du CSRF)
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
+    register_access_control(app)  # RM11 : droits par rôle sur toutes les routes
 
     # Documentation Swagger : interface sur /apidocs/, spécification sur /apispec.json
     Swagger(app, config=SWAGGER_CONFIG, template=SWAGGER_TEMPLATE)

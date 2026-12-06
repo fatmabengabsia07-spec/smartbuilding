@@ -6,7 +6,7 @@ import logging
 from datetime import datetime, timezone
 
 from elasticsearch import ApiError, TransportError
-from flask import Blueprint, Response, jsonify, request, session
+from flask import Blueprint, Response, g, jsonify, request, session
 from pymongo.errors import PyMongoError
 from redis.exceptions import RedisError
 
@@ -117,6 +117,7 @@ def _save_search_history(params, total, cached):
     try:
         ext.search_history().insert_one({
             "session_id": session.get("visitor_id"),
+            "user_id": session.get("user_id"),
             "searched_at": datetime.now(timezone.utc),
             "parameters": dict(params),
             "result_count": total,
@@ -405,8 +406,10 @@ def get_search_history():
                 "error": "Le paramètre limit doit être compris entre 1 et 100."
             }), 400
 
+        # Chaque utilisateur voit son historique ; l'administrateur voit tout
+        owner = {} if g.user["role"] == "administrateur" else {"user_id": g.user["id"]}
         records = ext.search_history().find(
-            {},
+            owner,
             {"_id": 1, "searched_at": 1, "parameters": 1,
              "result_count": 1, "cached": 1}
         ).sort("searched_at", -1).limit(limit)

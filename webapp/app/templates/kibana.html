@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Dashboard Kibana · SmartBuilding Monitor{% endblock %}
 {% block content %}
-<h1 class="h2 fw-bold mb-4">Dashboard Kibana</h1>
-<p class="text-muted">Page en construction.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">Dashboard Kibana</h1>
+  <a class="btn btn-outline-primary btn-sm" href="{{ kibana_url }}" target="_blank" rel="noopener">
+    Ouvrir dans un nouvel onglet
+  </a>
+</div>
+<div class="card"><div class="card-body p-0">
+  <iframe src="{{ kibana_url }}" title="Dashboard Kibana Smart Building"
+          style="width:100%;height:78vh;border:0;" loading="lazy"></iframe>
+</div></div>
 {% endblock %}

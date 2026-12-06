@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Administration · SmartBuilding Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <h1 class="h2 fw-bold mb-0">Gestion des comptes</h1>
+  <span id="users-total" class="small text-muted"></span>
+</div>
+
+<div id="alert-zone"></div>
+
+<div class="card"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Nom</th><th>E-mail</th><th>Rôle</th><th class="text-center">Actif</th>
+          <th>Créé le</th><th>Dernière connexion</th><th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="users-body"><tr><td colspan="7" class="text-muted">Chargement…</td></tr></tbody>
+    </table>
+  </div>
+</div></div>
+<p class="small text-muted mt-2 mb-0">
+  Un changement de rôle ou une désactivation s'applique dès la prochaine action de l'utilisateur.
+  Il doit toujours rester au moins un administrateur actif.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>window.SB_ME = {{ current_user.id|tojson }};</script>
+<script src="{{ url_for('static', filename='js/admin_users.js') }}"></script>
+{% endblock %}
