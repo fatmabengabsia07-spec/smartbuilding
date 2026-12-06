@@ -41,6 +41,62 @@
   </div></div></div>
 </div>
 
+<h2 class="h5 fw-bold mt-4 mb-1">Fichiers et historique</h2>
+<p class="small text-muted mb-3">Métadonnées enregistrées dans MongoDB.</p>
+<div id="meta-error" class="text-danger small mb-2"></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Volume envoyé</div>
+    <div id="meta-size" class="h2 fw-bold mb-0 kpi-value">—</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Logs par fichier indexé</div>
+    <div id="meta-avg" class="h2 fw-bold mb-0 kpi-value">—</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Taux de réussite de l'ingestion</div>
+    <div id="meta-success" class="h2 fw-bold mb-0 kpi-value">—</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Recherches effectuées</div>
+    <div id="meta-searches" class="h2 fw-bold mb-0 kpi-value">—</div>
+    <div id="meta-searches-sub" class="small text-muted">&nbsp;</div>
+  </div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 fw-bold">Fichiers par statut</h3>
+    <div class="chart-box"><canvas id="status-chart"></canvas></div>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 fw-bold">Fichiers envoyés par jour <span class="text-muted fw-normal">(14 derniers jours)</span></h3>
+    <div class="chart-box"><canvas id="uploads-chart"></canvas></div>
+  </div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 fw-bold">Fichiers les plus riches en logs</h3>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Fichier</th><th class="text-end">Logs</th><th class="text-end">Taille</th></tr></thead>
+        <tbody id="top-body"><tr><td colspan="3" class="text-muted">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h3 class="h6 fw-bold">Dernières erreurs d'ingestion</h3>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Fichier</th><th>Motif</th><th>Date</th></tr></thead>
+        <tbody id="errors-body"><tr><td colspan="3" class="text-muted">Chargement…</td></tr></tbody>
+      </table>
+    </div>
+  </div></div></div>
+</div>
+
 <div class="card mb-3"><div class="card-body">
   <h2 class="h5 fw-bold">Derniers logs</h2>
   <div class="table-responsive">
@@ -61,4 +117,5 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home_meta.js') }}"></script>
 {% endblock %}
